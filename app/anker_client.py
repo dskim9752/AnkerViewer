@@ -45,18 +45,29 @@ except Exception as e:  # noqa: BLE001
     _mqtt_import_error = repr(e)
 
 # --- field mapping ----------------------------------------------------------
-# Confirmed realtime keys for PPS devices: battery_soc, temperature,
-# ac_output_power, dc_input_power, usbc_N_power, usba_N_power, ...
+# Realtime keys come from anker_solix_api's mqttmap.py per model. For the C300 DC
+# (A1726, this project's device) the 0405 message reports TOTALS as
+# ``dc_input_power_total`` / ``dc_output_power_total`` -- NOT ``dc_input_power`` /
+# ``ac_output_power`` (those are AC-model fields the C300 DC never emits). Getting
+# these wrong leaves input_w/output_w NULL, so the power & daily-energy charts
+# stay blank while SOC (which does match) still renders. Order the totals first;
+# the rest are fallbacks for AC models / other firmware.
 # NOTE: do NOT include battery_capacity / battery_size here -- those are the Wh
 # rating (288 for the C300), not the charge %. SOC only arrives via MQTT realtime.
 SOC_KEYS = ["battery_soc", "soc", "bat_soc"]
-IN_KEYS = ["dc_input_power", "input_power", "solar_power", "pv_power", "charging_power", "ac_input_power"]
-OUT_KEYS = ["total_output_power", "output_power", "ac_output_power", "discharge_power"]
+IN_KEYS = ["dc_input_power_total", "ac_input_power_total", "dc_input_power",
+           "ac_input_power", "input_power", "photovoltaic_power", "solar_power",
+           "pv_power", "charging_power"]
+OUT_KEYS = ["output_power_total", "dc_output_power_total", "ac_output_power_total",
+            "total_output_power", "output_power", "ac_output_power", "discharge_power"]
 TEMP_KEYS = ["temperature", "battery_temperature", "temp"]
 REMAIN_KEYS = ["remaining_time", "battery_remaining_time", "time_remaining", "remain_min"]
 
-# Per-port chart: scan every "<port>_power" key. These are aggregates, not ports.
-TOTAL_POWER_KEYS = {"output_power", "input_power", "total_output_power", "total_power", "battery_power"}
+# Per-port chart: scan every "<port>_power" key, excluding aggregates/totals.
+# (The "*_total" keys don't end in "_power" so they're skipped automatically;
+# photovoltaic_power is a total input, not a port, so list it explicitly.)
+TOTAL_POWER_KEYS = {"output_power", "input_power", "total_output_power", "total_power",
+                    "battery_power", "photovoltaic_power"}
 PORT_LABELS = {
     "usbc_1_power": "USB-C1", "usbc_2_power": "USB-C2", "usbc_3_power": "USB-C3", "usbc_4_power": "USB-C4",
     "usba_1_power": "USB-A1", "usba_2_power": "USB-A2",
