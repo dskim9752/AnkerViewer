@@ -1,0 +1,11 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+aiohttp>=3.9
+apscheduler>=3.10
+# Unofficial Anker Solix cloud API client (not on PyPI -> installed from git).
+anker-solix-api @ git+https://github.com/thomluther/anker-solix-api.git
+# Runtime deps the library declares but pip does not pull in from the git install.
+aiofiles>=25.1.0
+cryptography>=42.0
+paho-mqtt>=2.1.0
+python-dotenv>=1.2.1
