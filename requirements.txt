@@ -9,3 +9,5 @@ aiofiles>=25.1.0
 cryptography>=42.0
 paho-mqtt>=2.1.0
 python-dotenv>=1.2.1
+# zoneinfo tz database fallback (Debian slim / Windows lack the system tz files).
+tzdata>=2024.1

@@ -6,33 +6,143 @@
 <title>AnkerViewer — SOLIX C300 모니터</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
-  :root { color-scheme: light dark; }
+  :root {
+    color-scheme: dark;
+    --bg: #0a0c10;
+    --bg-grad: radial-gradient(1200px 600px at 80% -10%, #16202e 0%, transparent 60%), #0a0c10;
+    --panel: #141821;
+    --panel-2: #1a1f2b;
+    --border: #242b39;
+    --border-soft: #1e2533;
+    --text: #e8edf5;
+    --muted: #8a93a6;
+    --muted-2: #5f6878;
+    --accent: #5dade2;
+    --green: #34d399;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+  }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f1115; color: #e6e6e6; }
-  header { padding: 16px 24px; border-bottom: 1px solid #262a33; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  h1 { font-size: 18px; margin: 0; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 50;
+    padding: 14px 24px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    background: rgba(12,15,20,.72);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { font-size: 17px; margin: 0; letter-spacing: .2px; font-weight: 700; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
   .grow { flex: 1; }
-  select { background: #1a1d24; color: #e6e6e6; border: 1px solid #333; border-radius: 6px; padding: 6px 10px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
-  .ok { background: #2ecc71; } .bad { background: #e74c3c; } .idle { background: #777; }
-  main { padding: 24px; max-width: 1100px; margin: 0 auto; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
-  .card { background: #1a1d24; border: 1px solid #262a33; border-radius: 10px; padding: 14px 16px; }
-  .card .label { font-size: 12px; color: #9aa0aa; }
-  .card .value { font-size: 24px; font-weight: 600; margin-top: 4px; }
-  .chart-box { background: #1a1d24; border: 1px solid #262a33; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
-  .muted { color: #9aa0aa; font-size: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field > span { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted-2); padding-left: 2px; }
+  select {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 12px; font-size: 13px; font-family: inherit; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  select:hover { border-color: #33445c; }
+  select:focus { outline: none; border-color: var(--accent); }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 7px 14px; font-size: 12px; color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+  .dot.bad { background: var(--red); box-shadow: 0 0 0 3px rgba(239,68,68,.18); }
+  .dot.idle { background: var(--muted-2); }
+
+  main { padding: 24px; max-width: 1160px; margin: 0 auto; }
+
+  .banner {
+    display: none; align-items: flex-start; gap: 10px;
+    background: linear-gradient(180deg, #2a2103, #211a02);
+    border: 1px solid #5a4708; color: #f3d27a;
+    border-radius: 12px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; line-height: 1.5;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .card {
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); opacity: .85; }
+  .card.c-green::before { background: var(--green); }
+  .card.c-orange::before { background: var(--orange); }
+  .card.c-purple::before { background: var(--purple); }
+  .card.c-muted::before { background: var(--muted-2); }
+  .card .label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .card .value { font-size: 25px; font-weight: 650; margin-top: 6px; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+  .card .value .unit { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 2px; }
+
+  .section-title { display: flex; align-items: center; gap: 8px; margin: 24px 2px 12px; font-size: 13px; font-weight: 600; color: var(--text); }
+  .section-title .hint { font-weight: 400; font-size: 11px; color: var(--muted-2); margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+
+  .chart-box {
+    position: relative;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 14px;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .chart-box .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+  .chart-box .head .legend-note { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--muted-2); }
+  .chart-box .head .warn { color: var(--orange); font-weight: 400; font-size: 12px; }
+  .chart-wrap { position: relative; height: 230px; }
+  .chart-wrap.tall { height: 270px; }
+  .chart-wrap canvas { cursor: crosshair; }
+
+  .drag-tip {
+    position: absolute; z-index: 30; pointer-events: none;
+    background: rgba(10,13,18,.97); border: 1px solid #33445c; border-radius: 11px;
+    padding: 10px 13px; font-size: 12px; line-height: 1.5; min-width: 196px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.55); backdrop-filter: blur(6px);
+    transform: translateX(-50%);
+  }
+  .drag-tip[hidden] { display: none; }
+  .drag-tip .tip-h { font-weight: 600; color: var(--accent); margin-bottom: 6px; font-size: 11.5px; }
+  .drag-tip table { border-collapse: collapse; width: 100%; }
+  .drag-tip td { padding: 1.5px 0; vertical-align: top; }
+  .drag-tip td:first-child { color: var(--muted); padding-right: 14px; white-space: nowrap; }
+  .drag-tip td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .foot { color: var(--muted-2); font-size: 12px; margin-top: 22px; line-height: 1.7; }
+  .foot a { color: var(--accent); text-decoration: none; }
+  .foot a:hover { text-decoration: underline; }
+  .foot code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 11px; }
+  .kbd { background: var(--panel-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
-  <h1>🔋 AnkerViewer</h1>
-  <span class="muted">SOLIX C300 (A1726)</span>
+  <div class="brand">
+    <h1>🔋 AnkerViewer</h1>
+    <span class="sub">SOLIX C300 (A1726)</span>
+  </div>
   <span class="grow"></span>
-  <label class="muted">기기
+  <label class="field">
+    <span>기기</span>
     <select id="device"></select>
   </label>
-  <label class="muted">기간
+  <label class="field">
+    <span>기간</span>
     <select id="range">
       <option value="1">1시간</option>
       <option value="6">6시간</option>
@@ -41,75 +151,275 @@
       <option value="720">30일</option>
     </select>
   </label>
-  <span id="status"><span class="dot idle"></span><span class="muted">연결 확인 중…</span></span>
+  <span id="status" class="status-pill"><span class="dot idle"></span><span>연결 확인 중…</span></span>
 </header>
 
 <main>
-  <div id="offline-banner" style="display:none; background:#3a2a00; border:1px solid #6b4e00; color:#ffcf6b; border-radius:10px; padding:12px 16px; margin-bottom:16px;">
-    ⚠️ <b>기기 오프라인</b> — SOC·전력·포트 실시간 값은 C300이 켜져 있고 WiFi로 클라우드에 연결됐을 때만 갱신됩니다.
-    (휴대용 파워스테이션은 대기 중 WiFi를 끊는 경우가 있습니다.)
-  </div>
-  <div class="cards">
-    <div class="card"><div class="label">현재 잔량 (SOC)</div><div class="value" id="cur-soc">—</div></div>
-    <div class="card"><div class="label">입력 전력</div><div class="value" id="cur-in">—</div></div>
-    <div class="card"><div class="label">출력 전력</div><div class="value" id="cur-out">—</div></div>
-    <div class="card"><div class="label">평균 SOC (기간)</div><div class="value" id="avg-soc">—</div></div>
-    <div class="card"><div class="label">최대 출력 (기간)</div><div class="value" id="max-out">—</div></div>
-    <div class="card"><div class="label">기록 수</div><div class="value" id="count">—</div></div>
+  <div id="offline-banner" class="banner">
+    <span>⚠️</span>
+    <span><b>기기 오프라인</b> — SOC·전력·포트 실시간 값은 C300이 켜져 있고 WiFi로 클라우드에 연결됐을 때만 갱신됩니다.
+    (휴대용 파워스테이션은 대기 중 WiFi를 끊는 경우가 있습니다.)</span>
   </div>
 
-  <div class="chart-box">
-    <div class="muted">배터리 잔량 (%)</div>
-    <canvas id="socChart" height="90"></canvas>
+  <div class="cards">
+    <div class="card c-green"><div class="label">🔋 현재 잔량 (SOC)</div><div class="value" id="cur-soc">—</div></div>
+    <div class="card"><div class="label">⚡ 입력 전력</div><div class="value" id="cur-in">—</div></div>
+    <div class="card c-orange"><div class="label">🔌 출력 전력</div><div class="value" id="cur-out">—</div></div>
+    <div class="card c-green"><div class="label">📈 오늘 충전</div><div class="value" id="today-ch">—</div></div>
+    <div class="card c-orange"><div class="label">📉 오늘 방전</div><div class="value" id="today-dis">—</div></div>
+    <div class="card c-purple"><div class="label">📊 평균 SOC (기간)</div><div class="value" id="avg-soc">—</div></div>
+    <div class="card"><div class="label">🚀 최대 출력 (기간)</div><div class="value" id="max-out">—</div></div>
+    <div class="card c-muted"><div class="label">🗂 기록 수</div><div class="value" id="count">—</div></div>
+  </div>
+
+  <div class="section-title">
+    일별 충·방전 에너지
+    <span class="hint">📏 막대를 가로로 <span class="kbd">드래그</span>하면 구간 합계가 표시됩니다</span>
   </div>
   <div class="chart-box">
-    <div class="muted">전력 (W) — 입력 / 출력</div>
-    <canvas id="powerChart" height="90"></canvas>
+    <div class="head">⚡ 충전(+) / 방전(−) <span class="legend-note">Wh · 전력 적분</span></div>
+    <div class="chart-wrap tall"><canvas id="dailyChart"></canvas></div>
+    <div class="drag-tip" hidden></div>
+  </div>
+
+  <div class="section-title">
+    실시간 추이
+    <span class="hint">📏 차트를 가로로 <span class="kbd">드래그</span>하면 그 구간의 기간·정보가 툴팁으로 표시됩니다</span>
   </div>
   <div class="chart-box">
-    <div class="muted">포트별 전력 (W) <span id="port-note" style="color:#e67e22"></span></div>
-    <canvas id="portChart" height="90"></canvas>
+    <div class="head">🔋 배터리 잔량 <span class="legend-note">%</span></div>
+    <div class="chart-wrap"><canvas id="socChart"></canvas></div>
+    <div class="drag-tip" hidden></div>
   </div>
-  <p class="muted">자동 새로고침 30초 · 실제 필드 확인: <a href="/api/raw" style="color:#5dade2">/api/raw</a> (기본 비활성, <code>EXPOSE_RAW=true</code> 필요)</p>
+  <div class="chart-box">
+    <div class="head">⚡ 전력 — 입력 / 출력 <span class="legend-note">W</span></div>
+    <div class="chart-wrap"><canvas id="powerChart"></canvas></div>
+    <div class="drag-tip" hidden></div>
+  </div>
+  <div class="chart-box">
+    <div class="head">🔌 포트별 전력 <span id="port-note" class="warn"></span><span class="legend-note">W</span></div>
+    <div class="chart-wrap"><canvas id="portChart"></canvas></div>
+    <div class="drag-tip" hidden></div>
+  </div>
+
+  <p class="foot">
+    자동 새로고침 30초 · 차트를 <span class="kbd">드래그</span>해 구간 분석, 빈 곳을 <span class="kbd">클릭</span>하면 해제됩니다.<br>
+    실제 필드 확인: <a href="/api/raw">/api/raw</a> (기본 비활성, <code>EXPOSE_RAW=true</code> 필요)
+  </p>
 </main>
 
 <script>
+// ---- helpers ---------------------------------------------------------------
+const el = id => document.getElementById(id);
 const fmtTime = ts => new Date(ts * 1000).toLocaleString("ko-KR", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-const round1 = v => (v === null || v === undefined) ? null : Math.round(v * 10) / 10;
+const round1 = v => (v === null || v === undefined || Number.isNaN(v)) ? null : Math.round(v * 10) / 10;
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const d = Math.floor(sec / 86400); sec -= d * 86400;
+  const h = Math.floor(sec / 3600); sec -= h * 3600;
+  const m = Math.floor(sec / 60);
+  const p = [];
+  if (d) p.push(d + "일");
+  if (h) p.push(h + "시간");
+  if (m || !p.length) p.push(m + "분");
+  return p.join(" ");
+}
 
+const state = { series: [], daily: [] };
+const PORT_PALETTE = ["#34d399", "#5dade2", "#f59e0b", "#ef4444", "#a78bfa", "#f1c40f", "#1abc9c", "#e84393", "#3498db", "#fd79a8"];
+
+// ---- Chart.js defaults -----------------------------------------------------
+Chart.defaults.color = "#8a93a6";
+Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.boxHeight = 12;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.padding = 14;
+
+const GRID = "#1c2330";
 const baseOpts = {
   responsive: true,
+  maintainAspectRatio: false,
   animation: false,
+  // mousedown/up + touch are needed so the drag-select plugin sees them.
+  events: ["mousemove", "mouseout", "mousedown", "mouseup", "click", "touchstart", "touchmove", "touchend"],
   interaction: { mode: "index", intersect: false },
-  scales: { x: { ticks: { color: "#9aa0aa", maxTicksLimit: 8 }, grid: { color: "#23262e" } },
-            y: { ticks: { color: "#9aa0aa" }, grid: { color: "#23262e" } } },
-  plugins: { legend: { labels: { color: "#e6e6e6" } } },
+  scales: {
+    x: { ticks: { color: "#8a93a6", maxTicksLimit: 9, maxRotation: 0, autoSkip: true }, grid: { color: GRID, drawTicks: false }, border: { color: "#2a3344" } },
+    y: { ticks: { color: "#8a93a6" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
+  },
+  plugins: {
+    legend: { labels: { color: "#cbd3e1" } },
+    tooltip: {
+      backgroundColor: "rgba(10,13,18,.96)", borderColor: "#33445c", borderWidth: 1,
+      titleColor: "#cbd3e1", bodyColor: "#e8edf5", padding: 10, cornerRadius: 9, displayColors: true,
+    },
+  },
 };
 
-const socChart = new Chart(document.getElementById("socChart"), {
+// ---- drag-to-select plugin -------------------------------------------------
+// Draws a selection band as the user drags across a chart, then renders a
+// floating tooltip summarizing the selected range via chart.$summarize(i0,i1).
+function tipEl(chart) { return chart.canvas.closest(".chart-box").querySelector(".drag-tip"); }
+function hideTip(chart) { const t = tipEl(chart); if (t) t.hidden = true; }
+function showTip(chart, info, centerPx) {
+  const t = tipEl(chart); if (!t) return;
+  t.innerHTML = info.html;
+  t.hidden = false;
+  const box = chart.canvas.closest(".chart-box");
+  const w = t.offsetWidth;
+  let left = chart.canvas.offsetLeft + centerPx;
+  left = Math.max(8 + w / 2, Math.min(box.clientWidth - 8 - w / 2, left));
+  t.style.left = left + "px";
+  t.style.top = (chart.canvas.offsetTop + chart.chartArea.top + 8) + "px";
+}
+const pxToIndex = (chart, px) => Math.round(chart.scales.x.getValueForPixel(px));
+
+const dragSelect = {
+  id: "dragSelect",
+  afterEvent(chart, a) {
+    const sum = chart.$summarize; if (!sum) return;
+    const ds = chart.$ds, area = chart.chartArea, e = a.event;
+    const clamp = x => Math.max(area.left, Math.min(area.right, x));
+    const t = e.type;
+    if (t === "mousedown" || t === "touchstart") {
+      ds.active = true; ds.x0 = clamp(e.x); ds.x1 = ds.x0; hideTip(chart); a.changed = true;
+    } else if ((t === "mousemove" || t === "touchmove") && ds.active) {
+      ds.x1 = clamp(e.x); a.changed = true;
+    } else if ((t === "mouseup" || t === "touchend" || t === "mouseout") && ds.active) {
+      ds.active = false;
+      const lo = Math.min(ds.x0, ds.x1), hi = Math.max(ds.x0, ds.x1);
+      if (hi - lo > 4) {
+        const info = sum(pxToIndex(chart, lo), pxToIndex(chart, hi));
+        if (info) showTip(chart, info, (lo + hi) / 2);
+        else { ds.x0 = ds.x1 = null; hideTip(chart); }
+      } else { ds.x0 = ds.x1 = null; hideTip(chart); }
+      a.changed = true;
+    }
+  },
+  afterDraw(chart) {
+    const ds = chart.$ds; if (!ds || ds.x0 == null || ds.x1 == null) return;
+    const { ctx, chartArea: area } = chart;
+    const lo = Math.min(ds.x0, ds.x1), hi = Math.max(ds.x0, ds.x1);
+    ctx.save();
+    ctx.fillStyle = "rgba(93,173,226,.13)";
+    ctx.fillRect(lo, area.top, hi - lo, area.bottom - area.top);
+    ctx.fillStyle = "rgba(93,173,226,.9)";
+    ctx.fillRect(lo - 1, area.top, 2, area.bottom - area.top);
+    ctx.fillRect(hi - 1, area.top, 2, area.bottom - area.top);
+    ctx.restore();
+  },
+};
+Chart.register(dragSelect);
+
+function attachDrag(chart, summarize) { chart.$ds = { active: false, x0: null, x1: null }; chart.$summarize = summarize; }
+function clearDrags() { [socChart, powerChart, portChart, dailyChart].forEach(c => { if (c.$ds) { c.$ds.x0 = c.$ds.x1 = null; c.$ds.active = false; } hideTip(c); }); }
+
+// ---- range summaries (tooltip content) -------------------------------------
+const tr = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
+
+function summarizeSeries(i0, i1) {
+  const s = state.series, n = s.length; if (!n) return null;
+  i0 = Math.max(0, Math.min(i0, n - 1)); i1 = Math.max(0, Math.min(i1, n - 1));
+  if (i1 < i0) { const t = i0; i0 = i1; i1 = t; }
+  const a = s[i0], b = s[i1];
+  let chWh = 0, disWh = 0, inSum = 0, inN = 0, outSum = 0, outN = 0;
+  for (let k = i0; k <= i1; k++) {
+    const r = s[k];
+    if (r.input_w != null) { inSum += r.input_w; inN++; }
+    if (r.output_w != null) { outSum += r.output_w; outN++; }
+    if (k < i1) {
+      const dt = Math.min(180, Math.max(0, s[k + 1].ts - r.ts));
+      chWh += Math.max(0, r.input_w || 0) * dt / 3600;
+      disWh += Math.max(0, r.output_w || 0) * dt / 3600;
+    }
+  }
+  const socD = (a.soc != null && b.soc != null) ? b.soc - a.soc : null;
+  const socCol = socD >= 0 ? "var(--green)" : "var(--orange)";
+  let html = `<div class="tip-h">⏱ ${fmtTime(a.ts)} → ${fmtTime(b.ts)}</div><table>`;
+  html += tr("지속", fmtDur(b.ts - a.ts));
+  if (a.soc != null || b.soc != null) {
+    const sd = socD != null ? ` <b style="color:${socCol}">(${socD >= 0 ? "+" : ""}${round1(socD)}%p)</b>` : "";
+    html += tr("SOC", `${a.soc != null ? round1(a.soc) + "%" : "—"} → ${b.soc != null ? round1(b.soc) + "%" : "—"}${sd}`);
+  }
+  html += tr("충전량", `<b style="color:var(--green)">${round1(chWh)} Wh</b>`);
+  html += tr("방전량", `<b style="color:var(--orange)">${round1(disWh)} Wh</b>`);
+  html += tr("평균 입력", inN ? round1(inSum / inN) + " W" : "—");
+  html += tr("평균 출력", outN ? round1(outSum / outN) + " W" : "—");
+  html += tr("표본 수", (i1 - i0 + 1) + "개");
+  return { html: html + "</table>" };
+}
+
+function summarizeDaily(i0, i1) {
+  const d = state.daily, n = d.length; if (!n) return null;
+  i0 = Math.max(0, Math.min(i0, n - 1)); i1 = Math.max(0, Math.min(i1, n - 1));
+  if (i1 < i0) { const t = i0; i0 = i1; i1 = t; }
+  let ch = 0, dis = 0;
+  for (let k = i0; k <= i1; k++) { ch += d[k].charge_wh || 0; dis += d[k].discharge_wh || 0; }
+  const net = ch - dis, netCol = net >= 0 ? "var(--green)" : "var(--orange)";
+  let html = `<div class="tip-h">📅 ${d[i0].date} ~ ${d[i1].date}</div><table>`;
+  html += tr("일수", (i1 - i0 + 1) + "일");
+  html += tr("총 충전", `<b style="color:var(--green)">${round1(ch)} Wh</b>`);
+  html += tr("총 방전", `<b style="color:var(--orange)">${round1(dis)} Wh</b>`);
+  html += tr("순변화", `<b style="color:${netCol}">${net >= 0 ? "+" : ""}${round1(net)} Wh</b>`);
+  return { html: html + "</table>" };
+}
+
+// ---- charts ----------------------------------------------------------------
+const socChart = new Chart(el("socChart"), {
   type: "line",
-  data: { labels: [], datasets: [{ label: "SOC %", data: [], borderColor: "#2ecc71", backgroundColor: "rgba(46,204,113,.15)", fill: true, tension: .25, pointRadius: 0 }] },
-  options: { ...baseOpts, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 0, max: 100 } } },
+  data: { labels: [], datasets: [{ label: "SOC %", data: [], borderColor: "#34d399", backgroundColor: "rgba(52,211,153,.14)", borderWidth: 2, fill: true, tension: .25, pointRadius: 0 }] },
+  options: { ...baseOpts, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 0, max: 100, ticks: { ...baseOpts.scales.y.ticks, callback: v => v + "%" } } } },
 });
-const powerChart = new Chart(document.getElementById("powerChart"), {
+const powerChart = new Chart(el("powerChart"), {
   type: "line",
   data: { labels: [], datasets: [
-    { label: "입력 W", data: [], borderColor: "#5dade2", tension: .25, pointRadius: 0 },
-    { label: "출력 W", data: [], borderColor: "#e67e22", tension: .25, pointRadius: 0 },
+    { label: "입력 W", data: [], borderColor: "#5dade2", backgroundColor: "rgba(93,173,226,.10)", borderWidth: 2, fill: true, tension: .25, pointRadius: 0 },
+    { label: "출력 W", data: [], borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,.10)", borderWidth: 2, fill: true, tension: .25, pointRadius: 0 },
   ] },
   options: baseOpts,
 });
-const portChart = new Chart(document.getElementById("portChart"), {
+const portChart = new Chart(el("portChart"), {
   type: "line",
   data: { labels: [], datasets: [] },
   options: baseOpts,
 });
-const PORT_PALETTE = ["#2ecc71", "#5dade2", "#e67e22", "#e74c3c", "#9b59b6", "#f1c40f", "#1abc9c", "#e84393", "#3498db", "#fd79a8"];
+const dailyChart = new Chart(el("dailyChart"), {
+  type: "bar",
+  data: { labels: [], datasets: [
+    { label: "충전(+)", data: [], backgroundColor: "rgba(52,211,153,.8)", hoverBackgroundColor: "#34d399", borderRadius: 4, stack: "e" },
+    { label: "방전(−)", data: [], backgroundColor: "rgba(245,158,11,.8)", hoverBackgroundColor: "#f59e0b", borderRadius: 4, stack: "e" },
+  ] },
+  options: {
+    ...baseOpts,
+    scales: {
+      x: { ...baseOpts.scales.x, stacked: true, grid: { display: false } },
+      y: { ...baseOpts.scales.y, stacked: true, ticks: { ...baseOpts.scales.y.ticks, callback: v => Math.abs(v) + " Wh" } },
+    },
+    plugins: {
+      ...baseOpts.plugins,
+      tooltip: { ...baseOpts.plugins.tooltip, callbacks: {
+        label: c => `${c.dataset.label.slice(0, 2)}: ${Math.abs(c.parsed.y).toFixed(0)} Wh`,
+        footer: items => {
+          const net = items.reduce((a, it) => a + it.parsed.y, 0);
+          return `순변화: ${net >= 0 ? "+" : ""}${net.toFixed(0)} Wh`;
+        },
+      } },
+    },
+  },
+});
 
+attachDrag(socChart, summarizeSeries);
+attachDrag(powerChart, summarizeSeries);
+attachDrag(portChart, summarizeSeries);
+attachDrag(dailyChart, summarizeDaily);
+
+// ---- data loading ----------------------------------------------------------
 async function j(url) { const r = await fetch(url); return r.json(); }
 
 async function loadDevices() {
-  const sel = document.getElementById("device");
+  const sel = el("device");
   const devs = await j("/api/devices");
   const cur = sel.value;
   sel.innerHTML = `<option value="">전체</option>` + devs.map(d => `<option value="${d}">${d}</option>`).join("");
@@ -117,24 +427,32 @@ async function loadDevices() {
 }
 
 async function refresh() {
-  const hours = document.getElementById("range").value;
-  const device = document.getElementById("device").value;
+  const hours = +el("range").value;
+  const device = el("device").value;
   const qs = `hours=${hours}` + (device ? `&device=${encodeURIComponent(device)}` : "");
+  const dailyDays = Math.max(7, Math.ceil(hours / 24));
+  const dailyQs = `days=${dailyDays}` + (device ? `&device=${encodeURIComponent(device)}` : "");
 
-  const [st, stats, series, portSeries, devStatus] = await Promise.all([
-    j("/api/status"), j(`/api/stats?${qs}`), j(`/api/series?${qs}`), j(`/api/port-series?${qs}`), j("/api/device-status"),
+  const [st, stats, series, portSeries, devStatus, daily] = await Promise.all([
+    j("/api/status"), j(`/api/stats?${qs}`), j(`/api/series?${qs}`),
+    j(`/api/port-series?${qs}`), j("/api/device-status"), j(`/api/daily?${dailyQs}`),
   ]);
 
-  // device online/offline banner
+  clearDrags();
+  state.series = series;
+  state.daily = daily;
+
+  // offline banner
   const offline = devStatus.length && devStatus.every(d => d.wifi_online === false);
-  document.getElementById("offline-banner").style.display = offline ? "block" : "none";
+  el("offline-banner").style.display = offline ? "flex" : "none";
 
-  // status indicator
-  const s = document.getElementById("status");
-  if (st.ok === true) s.innerHTML = `<span class="dot ok"></span><span class="muted">정상 · ${st.ts ? fmtTime(st.ts) : ""}</span>`;
-  else if (st.ok === false) s.innerHTML = `<span class="dot bad"></span><span class="muted">오류: ${st.error || ""}</span>`;
-  else s.innerHTML = `<span class="dot idle"></span><span class="muted">대기 중</span>`;
+  // status pill
+  const s = el("status");
+  if (st.ok === true) s.innerHTML = `<span class="dot ok"></span><span>정상 · ${st.ts ? fmtTime(st.ts) : ""}</span>`;
+  else if (st.ok === false) s.innerHTML = `<span class="dot bad"></span><span>오류: ${st.error || ""}</span>`;
+  else s.innerHTML = `<span class="dot idle"></span><span>대기 중</span>`;
 
+  // time-series charts
   const labels = series.map(r => fmtTime(r.ts));
   socChart.data.labels = labels;
   socChart.data.datasets[0].data = series.map(r => r.soc);
@@ -151,27 +469,43 @@ async function refresh() {
   portChart.data.datasets = names.map((nm, i) => ({
     label: nm,
     data: portSeries.map(r => { const p = (r.ports || []).find(x => x.name === nm); return p ? p.power : null; }),
-    borderColor: PORT_PALETTE[i % PORT_PALETTE.length],
-    tension: .25, pointRadius: 0, spanGaps: true,
+    borderColor: PORT_PALETTE[i % PORT_PALETTE.length], borderWidth: 2, tension: .25, pointRadius: 0, spanGaps: true,
   }));
   portChart.update();
-  document.getElementById("port-note").textContent =
-    names.length ? "" : "— 포트 데이터 없음: /api/raw 로 실제 키 확인 후 anker_client.py 의 PORT_* 조정";
+  el("port-note").textContent = names.length ? "" : "— 포트 데이터 없음: /api/raw 로 키 확인 후 PORT_* 조정";
 
+  // daily charge/discharge (charge up, discharge down)
+  dailyChart.data.labels = daily.map(d => d.date.slice(5));
+  dailyChart.data.datasets[0].data = daily.map(d => round1(d.charge_wh));
+  dailyChart.data.datasets[1].data = daily.map(d => -Math.abs(round1(d.discharge_wh) || 0));
+  dailyChart.update();
+
+  // cards
   const last = series[series.length - 1] || {};
-  const set = (id, v, suf = "") => document.getElementById(id).textContent = (v === null || v === undefined) ? "—" : v + suf;
+  const today = daily[daily.length - 1] || {};
+  const set = (id, v, suf = "") => {
+    const node = el(id);
+    if (v === null || v === undefined) { node.textContent = "—"; return; }
+    node.innerHTML = `${v}<span class="unit">${suf}</span>`;
+  };
   set("cur-soc", round1(last.soc), "%");
-  set("cur-in", round1(last.input_w), " W");
-  set("cur-out", round1(last.output_w), " W");
+  set("cur-in", round1(last.input_w), "W");
+  set("cur-out", round1(last.output_w), "W");
+  set("today-ch", round1(today.charge_wh), "Wh");
+  set("today-dis", round1(today.discharge_wh), "Wh");
   set("avg-soc", round1(stats.avg_soc), "%");
-  set("max-out", round1(stats.max_out_w), " W");
+  set("max-out", round1(stats.max_out_w), "W");
   set("count", stats.n);
 }
 
-document.getElementById("range").addEventListener("change", refresh);
-document.getElementById("device").addEventListener("change", refresh);
+el("range").addEventListener("change", refresh);
+el("device").addEventListener("change", refresh);
 
-(async () => { await loadDevices(); await refresh(); setInterval(async () => { await loadDevices(); await refresh(); }, 30000); })();
+(async () => {
+  await loadDevices();
+  await refresh();
+  setInterval(async () => { await loadDevices(); await refresh(); }, 30000);
+})();
 </script>
 </body>
 </html>

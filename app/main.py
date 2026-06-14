@@ -91,6 +91,17 @@ def api_stats(hours: float = 24, device: str | None = None):
     return db.query_stats(since, device)
 
 
+@app.get("/api/daily")
+def api_daily(days: float = 14, device: str | None = None):
+    """Per-day charge/discharge energy (Wh) for the daily bar chart.
+
+    Integrates input_w/output_w power samples into Wh per local calendar day
+    (timezone = ANKER_TIMEZONE).
+    """
+    since = int(time.time() - days * 86400)
+    return db.query_daily_energy(since, device, TIMEZONE)
+
+
 @app.get("/api/port-series")
 def api_port_series(hours: float = 24, device: str | None = None):
     """Per-port power over time: [{ts, ports: [{name, power, dir}]}]."""

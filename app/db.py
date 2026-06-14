@@ -8,7 +8,9 @@ Per-port breakdown is stored as JSON in ``ports``.
 import math
 import os
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 DB_PATH = os.environ.get("DB_PATH", "/data/anker.db")
 
@@ -126,6 +128,46 @@ def query_stats(since_ts, device_sn=None):
     with _conn() as c:
         r = c.execute(q, args).fetchone()
         return dict(r) if r else {}
+
+
+def query_daily_energy(since_ts, device_sn=None, tz_name="Asia/Seoul", max_gap=180):
+    """Per-day charge/discharge energy (Wh), integrated from power samples.
+
+    Energy is the time-integral of power. We approximate it with a left Riemann
+    sum: each sample's power is held until the next sample, and gaps longer than
+    ``max_gap`` seconds (e.g. the device went offline) are skipped so we don't
+    integrate across a hole. Charge uses ``input_w`` (into the battery),
+    discharge uses ``output_w`` (out of it). Each increment is attributed to the
+    *local* calendar day of the earlier sample.
+
+    Returns ``[{date: 'YYYY-MM-DD', charge_wh, discharge_wh}]`` sorted by date.
+    """
+    where, args = _where(since_ts, device_sn)
+    with _conn() as c:
+        rows = c.execute(
+            f"SELECT ts, device_sn, input_w, output_w FROM battery_log "
+            f"WHERE {where} ORDER BY device_sn, ts",
+            args,
+        ).fetchall()
+    try:
+        tz = ZoneInfo(tz_name)
+    except Exception:  # noqa: BLE001  -- unknown tz name -> fall back to UTC
+        tz = timezone.utc
+    buckets = {}  # 'YYYY-MM-DD' -> [charge_wh, discharge_wh]
+    prev = None
+    for r in rows:
+        if prev is not None and prev["device_sn"] == r["device_sn"]:
+            dt = r["ts"] - prev["ts"]
+            if 0 < dt <= max_gap:
+                day = datetime.fromtimestamp(prev["ts"], tz).strftime("%Y-%m-%d")
+                b = buckets.setdefault(day, [0.0, 0.0])
+                b[0] += max(0.0, prev["input_w"] or 0.0) * dt / 3600.0
+                b[1] += max(0.0, prev["output_w"] or 0.0) * dt / 3600.0
+        prev = r
+    return [
+        {"date": d, "charge_wh": round(v[0], 1), "discharge_wh": round(v[1], 1)}
+        for d, v in sorted(buckets.items())
+    ]
 
 
 def list_devices():

@@ -181,9 +181,48 @@ docker compose exec ankerviewer curl -s localhost:8000/api/raw   # 실제 키 �
 | [app/main.py](app/main.py) | FastAPI + APScheduler 수집기, API 엔드포인트 |
 | [app/anker_client.py](app/anker_client.py) | 라이브러리 래퍼(로그인·MQTT 폴러·필드 추출) |
 | [app/db.py](app/db.py) | SQLite(WAL·다운샘플링·마이그레이션) |
-| [app/static/index.html](app/static/index.html) | 대시보드(SOC·전력·포트 차트, 오프라인 배너) |
+| [app/static/index.html](app/static/index.html) | 대시보드(일별 충·방전 + SOC·전력·포트 차트, 드래그 구간분석, 오프라인 배너) |
 | [app/diag.py](app/diag.py) | 로그인/서버/기기탐색 진단 프로브 |
 | Dockerfile / docker-compose.yml | 컨테이너·볼륨(anker-data) |
 | .env.example / README.md | 설정·사용법 |
 
 > 비공식 라이브러리 의존. Anker 공식 제품 아님.
+
+---
+
+## 9. 대시보드 개선 — 일별 충·방전 차트 + 드래그 구간분석 (2026-06-14)
+
+기존 대시보드(SOC·전력·포트 라인차트)에 **하루 단위 에너지 흐름**과 **구간 분석**을
+추가하고, 다크 UI를 전반적으로 리디자인했다.
+
+### 9.1 일별 충·방전(+/−) 막대차트
+- **요구**: 하루 단위로 충전(+)·소모(−)량을 한눈에.
+- **구현**: 전력(W) 샘플을 **시간 적분**해 일별 에너지(Wh)를 산출.
+  - `db.query_daily_energy()` — **좌측 리만 합**(각 샘플 전력을 다음 샘플까지 유지),
+    **180초 초과 갭은 건너뜀**(오프라인 구간을 가로질러 적분하지 않음),
+    더 이른 샘플의 **로컬 날짜**(`ANKER_TIMEZONE`)에 귀속.
+  - 충전 = `input_w` 적분, 방전 = `output_w` 적분.
+  - 엔드포인트 `GET /api/daily?days=N&device=SN`.
+  - 차트: 충전은 0 위(+, 초록), 방전은 0 아래(−, 주황)로 **스택 막대**.
+- **타임존 함정**: `zoneinfo`는 slim 이미지/Windows에 tz DB가 없어 `Asia/Seoul`
+  로드 실패 → `tzdata`를 requirements에 추가하고, 미지의 tz명은 UTC로 폴백.
+
+### 9.2 드래그 구간 분석 툴팁
+- **요구**: 차트를 드래그하면 그 사이 기간·정보를 툴팁으로.
+- **구현**: Chart.js 커스텀 플러그인(`dragSelect`).
+  - 차트 `events`에 `mousedown/mouseup`(+터치)을 추가(기본값엔 없음) →
+    `afterEvent`로 드래그 추적, `afterDraw`로 선택 밴드 렌더.
+  - 마우스업 시 픽셀→인덱스(`scale.getValueForPixel`) 변환 후 구간 집계.
+  - 시계열 차트: 기간·지속·SOC 변화(Δ%p)·구간 충/방전량(Wh)·평균 입출력(W)·표본수.
+  - 일별 차트: 날짜 범위·일수·총 충/방전·순변화(Wh).
+  - 빈 곳 클릭 = 선택 해제, 새로고침 시 선택 초기화.
+
+### 9.3 UI 리디자인
+- 스티키 헤더(blur), 좌측 컬러바 카드(+오늘 충/방전 카드), 섹션 타이틀,
+  고정 높이 차트 래퍼, 통일된 다크 팔레트·툴팁 스타일.
+
+### 9.4 검증
+- `query_daily_energy` 단위 테스트: 120W×1h=120Wh, 60W×1h=60Wh, 갭 스킵,
+  전체기기 경로 — 통과.
+- FastAPI `TestClient` 스모크: 전 엔드포인트 200, `/api/daily` 값
+  (90W×5h=450Wh, 45W×8h=360Wh) 정확, `/`가 새 대시보드 서빙 확인.
